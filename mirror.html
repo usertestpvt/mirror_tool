@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>രണ്ട് വിൻഡോ മിറർ</title>
+<style>
+  body { font-family: sans-serif; margin: 0; padding: 12px; background: #f2f2f2; }
+  .bar { margin-bottom: 12px; }
+  button.ctl { padding: 8px 14px; font-size: 16px; margin-right: 8px; }
+  .wrap { display: flex; gap: 12px; }
+  .win { position: relative; flex: 1; height: 70vh; background: white; border: 2px solid #444; border-radius: 8px; overflow: hidden; }
+  .title { position: absolute; top: 4px; left: 8px; font-size: 13px; color: #666; pointer-events: none; }
+  .dot { position: absolute; width: 44px; height: 44px; border-radius: 50%; background: #e53935; border: 3px solid #8e0000; cursor: grab; touch-action: none; transform: translate(-50%, -50%); }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button class="ctl" id="add">ബട്ടൺ ചേർക്കുക</button>
+  <button class="ctl" id="clear">എല്ലാം മായ്ക്കുക</button>
+</div>
+<div class="wrap">
+  <div class="win" id="w1"><div class="title">വിൻഡോ 1</div></div>
+  <div class="win" id="w2"><div class="title">വിൻഡോ 2</div></div>
+</div>
+
+<script>
+  const wins = [document.getElementById('w1'), document.getElementById('w2')];
+  // ഓരോ വട്ടത്തിന്റെയും സ്ഥാനം ശതമാനത്തിൽ (x, y) സൂക്ഷിക്കുന്നു
+  const dots = []; // { x: 0-100, y: 0-100, els: [el1, el2] }
+
+  function render(d) {
+    d.els.forEach(el => {
+      el.style.left = d.x + '%';
+      el.style.top = d.y + '%';
+    });
+  }
+
+  function addDot(x = 50, y = 50) {
+    const d = { x, y, els: [] };
+    wins.forEach(win => {
+      const el = document.createElement('div');
+      el.className = 'dot';
+      win.appendChild(el);
+      d.els.push(el);
+
+      el.addEventListener('pointerdown', e => {
+        el.setPointerCapture(e.pointerId);
+        el.style.cursor = 'grabbing';
+        const move = ev => {
+          const r = win.getBoundingClientRect();
+          d.x = Math.min(100, Math.max(0, (ev.clientX - r.left) / r.width * 100));
+          d.y = Math.min(100, Math.max(0, (ev.clientY - r.top) / r.height * 100));
+          render(d); // രണ്ട് വിൻഡോയിലും ഒരുമിച്ച് മാറും
+        };
+        const up = () => {
+          el.style.cursor = 'grab';
+          el.removeEventListener('pointermove', move);
+          el.removeEventListener('pointerup', up);
+        };
+        el.addEventListener('pointermove', move);
+        el.addEventListener('pointerup', up);
+      });
+    });
+    dots.push(d);
+    render(d);
+  }
+
+  document.getElementById('add').onclick = () => addDot(20 + Math.random() * 60, 20 + Math.random() * 60);
+  document.getElementById('clear').onclick = () => {
+    dots.forEach(d => d.els.forEach(el => el.remove()));
+    dots.length = 0;
+  };
+
+  addDot();
+</script>
+</body>
+</html>
